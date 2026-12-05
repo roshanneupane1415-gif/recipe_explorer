@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
 
@@ -15,9 +14,7 @@ class RecipeExplorerApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Recipe Explorer',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.orange,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
         useMaterial3: true,
       ),
       home: const HomeScreen(),
@@ -33,12 +30,41 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController searchController = TextEditingController();
+
   late Future<List<dynamic>> recipes;
+
+  String currentSearch = 'Chicken';
 
   @override
   void initState() {
     super.initState();
     recipes = ApiService().getRecipes();
+  }
+
+  void searchRecipes(String query) {
+    final search = query.trim();
+
+    if (search.isEmpty) return;
+
+    setState(() {
+      currentSearch = search;
+      recipes = ApiService().getRecipes(search: search);
+    });
+  }
+
+  void loadCategory(String category) {
+    setState(() {
+      currentSearch = category;
+      searchController.clear();
+      recipes = ApiService().getRecipesByCategory(category);
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -60,16 +86,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 20),
 
             TextField(
+              controller: searchController,
               decoration: InputDecoration(
                 hintText: 'Search recipes...',
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.arrow_forward),
+                  onPressed: () {
+                    searchRecipes(searchController.text);
+                  },
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
+              onSubmitted: searchRecipes,
             ),
 
             const SizedBox(height: 25),
@@ -81,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 15),
 
             Wrap(
@@ -91,22 +127,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 'Seafood',
                 'Dessert',
               ].map((category) {
-                return Chip(
+                return ActionChip(
                   label: Text(category),
                   backgroundColor: Colors.orange.shade100,
+                  onPressed: () {
+                    loadCategory(category);
+                  },
                 );
               }).toList(),
             ),
 
             const SizedBox(height: 25),
 
-            const Text(
-              'Featured Recipes',
-              style: TextStyle(
+            Text(
+              'Recipes: $currentSearch',
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 15),
 
             FutureBuilder<List<dynamic>>(
@@ -125,6 +165,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 final meals = snapshot.data ?? [];
 
+                if (meals.isEmpty) {
+                  return const Text(
+                    'No recipes found. Try another search.',
+                  );
+                }
+
                 return Column(
                   children: meals.map((meal) {
                     return Card(
@@ -134,6 +180,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: 65,
                           height: 65,
                           fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(Icons.restaurant);
+                          },
                         ),
                         title: Text(meal['strMeal'] ?? ''),
                         subtitle: const Text('Tap to view recipe'),
@@ -142,9 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (context) {
-                                return RecipeDetailsPage(
-                                  meal: meal,
-                                );
+                                return RecipeDetailsPage(meal: meal);
                               },
                             ),
                           );
@@ -172,85 +219,114 @@ class RecipeDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ingredients = List.generate(20, (index) {
-      final ingredient = meal['strIngredient${index + 1}'] ?? '';
-      final measure = meal['strMeasure${index + 1}'] ?? '';
-
-      if (ingredient.trim().isEmpty) {
-        return null;
-      }
-
-      return '$ingredient - $measure';
-    }).whereType<String>().toList();
+    final String mealId = meal['idMeal'].toString();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recipe Details'),
         backgroundColor: Colors.orange,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Image.network(
-              meal['strMealThumb'] ?? '',
-              width: double.infinity,
-              height: 220,
-              fit: BoxFit.cover,
-            ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: ApiService().getRecipeDetails(mealId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
 
-            const SizedBox(height: 20),
+          if (snapshot.hasError || !snapshot.hasData) {
+            return const Center(
+              child: Text('Could not load recipe details.'),
+            );
+          }
 
-            Text(
-              meal['strMeal'] ?? 'Recipe',
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+          final fullMeal = snapshot.data!;
 
-            const SizedBox(height: 20),
+          final ingredients = List.generate(20, (index) {
+            final ingredient =
+                fullMeal['strIngredient${index + 1}'] ?? '';
+            final measure =
+                fullMeal['strMeasure${index + 1}'] ?? '';
 
-            const Text(
-              'Ingredients',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            if (ingredient.trim().isEmpty) {
+              return null;
+            }
 
-            const SizedBox(height: 10),
+            return '$ingredient - $measure';
+          }).whereType<String>().toList();
 
-            ...ingredients.map((item) {
-              return ListTile(
-                leading: const Icon(
-                  Icons.check_circle,
-                  color: Colors.orange,
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.network(
+                  fullMeal['strMealThumb'] ?? '',
+                  width: double.infinity,
+                  height: 220,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.restaurant,
+                      size: 100,
+                    );
+                  },
                 ),
-                title: Text(item),
-              );
-            }),
 
-            const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-            const Text(
-              'Cooking Instructions',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+                Text(
+                  fullMeal['strMeal'] ?? 'Recipe',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Ingredients',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                ...ingredients.map((item) {
+                  return ListTile(
+                    leading: const Icon(
+                      Icons.check_circle,
+                      color: Colors.orange,
+                    ),
+                    title: Text(item),
+                  );
+                }),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Cooking Instructions',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  fullMeal['strInstructions'] ??
+                      'No instructions available.',
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ],
             ),
-
-            const SizedBox(height: 10),
-
-            Text(
-              meal['strInstructions'] ??
-                  'No instructions available.',
-              style: const TextStyle(fontSize: 16),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
