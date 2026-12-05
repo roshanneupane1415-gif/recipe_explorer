@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
 
@@ -65,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
     recipes = ApiService().getRecipes();
   }
 
+  // Search recipes
   void searchRecipes(String query) {
     final search = query.trim();
 
@@ -76,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // Load recipes by category
   void loadCategory(String category) {
     setState(() {
       currentSearch = category;
@@ -84,6 +87,16 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // Load recipes by cuisine area
+  void loadArea(String area) {
+    setState(() {
+      currentSearch = '$area Cuisine';
+      searchController.clear();
+      recipes = ApiService().getRecipesByArea(area);
+    });
+  }
+
+  // Load a random recipe
   Future<void> openRandomRecipe() async {
     setState(() {
       isLoadingRandom = true;
@@ -121,6 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Add or remove favorites
   void toggleFavorite(dynamic meal) {
     final id = meal['idMeal'].toString();
 
@@ -133,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // Open favorites page
   void openFavorites() {
     Navigator.push(
       context,
@@ -151,6 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Change app theme
   void toggleTheme() {
     RecipeExplorerApp.themeNotifier.value =
         RecipeExplorerApp.themeNotifier.value == ThemeMode.light
@@ -202,6 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 20),
 
+            // Search bar
             TextField(
               controller: searchController,
               decoration: InputDecoration(
@@ -222,6 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 15),
 
+            // Random recipe button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -250,6 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 25),
 
+            // Popular categories
             const Text(
               'Popular Categories',
               style: TextStyle(
@@ -280,6 +299,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 25),
 
+            // Cuisine area filters
+            const Text(
+              'Explore by Cuisine',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                'British',
+                'Chinese',
+                'French',
+                'Italian',
+                'Japanese',
+                'Mexican',
+                'Thai',
+              ].map((area) {
+                return ActionChip(
+                  label: Text(area),
+                  backgroundColor: Colors.orange.shade100,
+                  onPressed: () {
+                    loadArea(area);
+                  },
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Recipe list heading
             Text(
               'Recipes: $currentSearch',
               style: const TextStyle(
@@ -290,6 +345,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 15),
 
+            // Display recipes
             FutureBuilder<List<dynamic>>(
               future: recipes,
               builder: (context, snapshot) {
@@ -364,6 +420,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// Favorites page
 class FavoritesPage extends StatefulWidget {
   final List<dynamic> favoriteMeals;
   final Function(dynamic) onRemove;
@@ -444,6 +501,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 }
 
+// Recipe details page
 class RecipeDetailsPage extends StatelessWidget {
   final dynamic meal;
 

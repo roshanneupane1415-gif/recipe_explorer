@@ -72,4 +72,19 @@ Future<Map<String, dynamic>> getRandomRecipe() async {
     throw Exception('Failed to load random recipe');
   }
  }
+// Get recipes by cuisine area
+Future<List<dynamic>> getRecipesByArea(String area) async {
+  final url = Uri.parse(
+    '$baseUrl/filter.php?a=${Uri.encodeComponent(area)}',
+  );
+
+  final response = await http.get(url);
+
+  if (response.statusCode == 200) {
+    final data = jsonDecode(response.body);
+    return data['meals'] ?? [];
+  } else {
+    throw Exception('Failed to load recipes by area');
+  }
+ }
 }
