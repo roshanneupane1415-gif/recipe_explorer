@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
 
@@ -36,6 +37,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String currentSearch = 'Chicken';
 
+  final Map<String, dynamic> favoriteMeals = {};
+
   @override
   void initState() {
     super.initState();
@@ -61,6 +64,36 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void toggleFavorite(dynamic meal) {
+    final id = meal['idMeal'].toString();
+
+    setState(() {
+      if (favoriteMeals.containsKey(id)) {
+        favoriteMeals.remove(id);
+      } else {
+        favoriteMeals[id] = meal;
+      }
+    });
+  }
+
+  void openFavorites() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return FavoritesPage(
+            favoriteMeals: favoriteMeals.values.toList(),
+            onRemove: (meal) {
+              setState(() {
+                favoriteMeals.remove(meal['idMeal'].toString());
+              });
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   void dispose() {
     searchController.dispose();
@@ -73,6 +106,13 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Recipe Explorer'),
         backgroundColor: Colors.orange,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.favorite),
+            tooltip: 'Favorites',
+            onPressed: openFavorites,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -173,6 +213,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 return Column(
                   children: meals.map((meal) {
+                    final id = meal['idMeal'].toString();
+                    final isFavorite = favoriteMeals.containsKey(id);
+
                     return Card(
                       child: ListTile(
                         leading: Image.network(
@@ -186,6 +229,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         title: Text(meal['strMeal'] ?? ''),
                         subtitle: const Text('Tap to view recipe'),
+                        trailing: IconButton(
+                          icon: Icon(
+                            isFavorite
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            color: Colors.red,
+                          ),
+                          onPressed: () {
+                            toggleFavorite(meal);
+                          },
+                        ),
                         onTap: () {
                           Navigator.push(
                             context,
@@ -205,6 +259,86 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class FavoritesPage extends StatefulWidget {
+  final List<dynamic> favoriteMeals;
+  final Function(dynamic) onRemove;
+
+  const FavoritesPage({
+    super.key,
+    required this.favoriteMeals,
+    required this.onRemove,
+  });
+
+  @override
+  State<FavoritesPage> createState() => _FavoritesPageState();
+}
+
+class _FavoritesPageState extends State<FavoritesPage> {
+  late List<dynamic> meals;
+
+  @override
+  void initState() {
+    super.initState();
+    meals = List.from(widget.favoriteMeals);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Favorites'),
+        backgroundColor: Colors.orange,
+      ),
+      body: meals.isEmpty
+          ? const Center(
+              child: Text('You have no favorite recipes yet.'),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: meals.length,
+              itemBuilder: (context, index) {
+                final meal = meals[index];
+
+                return Card(
+                  child: ListTile(
+                    leading: Image.network(
+                      meal['strMealThumb'] ?? '',
+                      width: 65,
+                      height: 65,
+                      fit: BoxFit.cover,
+                    ),
+                    title: Text(meal['strMeal'] ?? ''),
+                    subtitle: const Text('Tap to view recipe'),
+                    trailing: IconButton(
+                      icon: const Icon(
+                        Icons.favorite,
+                        color: Colors.red,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          meals.removeAt(index);
+                        });
+                        widget.onRemove(meal);
+                      },
+                    ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) {
+                            return RecipeDetailsPage(meal: meal);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
     );
   }
 }
@@ -266,12 +400,6 @@ class RecipeDetailsPage extends StatelessWidget {
                   width: double.infinity,
                   height: 220,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(
-                      Icons.restaurant,
-                      size: 100,
-                    );
-                  },
                 ),
 
                 const SizedBox(height: 20),
