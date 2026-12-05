@@ -58,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String currentSearch = 'Chicken';
 
   final Map<String, dynamic> favoriteMeals = {};
+  final List<dynamic> recentlyViewed = [];
 
   bool isLoadingRandom = false;
 
@@ -98,6 +99,52 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // Add recipe to recently viewed list
+  void addToRecentlyViewed(dynamic meal) {
+    final id = meal['idMeal'].toString();
+
+    setState(() {
+      recentlyViewed.removeWhere(
+        (item) => item['idMeal'].toString() == id,
+      );
+
+      recentlyViewed.insert(0, meal);
+
+      if (recentlyViewed.length > 10) {
+        recentlyViewed.removeLast();
+      }
+    });
+  }
+
+  // Open a recipe and save it to recently viewed
+  void openRecipe(dynamic meal) {
+    addToRecentlyViewed(meal);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return RecipeDetailsPage(meal: meal);
+        },
+      ),
+    );
+  }
+
+  // Open recently viewed page
+  void openRecentlyViewed() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) {
+          return RecentlyViewedPage(
+            meals: List.from(recentlyViewed),
+            onOpen: openRecipe,
+          );
+        },
+      ),
+    );
+  }
+
   // Load a random recipe
   Future<void> openRandomRecipe() async {
     setState(() {
@@ -113,14 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
         isLoadingRandom = false;
       });
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) {
-            return RecipeDetailsPage(meal: meal);
-          },
-        ),
-      );
+      openRecipe(meal);
     } catch (error) {
       if (!mounted) return;
 
@@ -162,6 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 favoriteMeals.remove(meal['idMeal'].toString());
               });
             },
+            onOpen: openRecipe,
           );
         },
       ),
@@ -189,6 +230,11 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Recipe Explorer'),
         backgroundColor: Colors.orange,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Recently Viewed',
+            onPressed: openRecentlyViewed,
+          ),
           IconButton(
             icon: Icon(
               RecipeExplorerApp.themeNotifier.value == ThemeMode.dark
@@ -284,7 +330,8 @@ class _HomeScreenState extends State<HomeScreen> {
             FutureBuilder<dynamic>(
               future: recipeOfDay,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
                   return const Card(
                     child: Padding(
                       padding: EdgeInsets.all(20),
@@ -312,14 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return RecipeDetailsPage(meal: meal);
-                          },
-                        ),
-                      );
+                      openRecipe(meal);
                     },
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -499,14 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                         onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) {
-                                return RecipeDetailsPage(meal: meal);
-                              },
-                            ),
-                          );
+                          openRecipe(meal);
                         },
                       ),
                     );
@@ -521,15 +554,69 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// Recently Viewed Recipes page
+class RecentlyViewedPage extends StatelessWidget {
+  final List<dynamic> meals;
+  final Function(dynamic) onOpen;
+
+  const RecentlyViewedPage({
+    super.key,
+    required this.meals,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Recently Viewed Recipes'),
+        backgroundColor: Colors.orange,
+      ),
+      body: meals.isEmpty
+          ? const Center(
+              child: Text('You have not viewed any recipes yet.'),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: meals.length,
+              itemBuilder: (context, index) {
+                final meal = meals[index];
+
+                return Card(
+                  child: ListTile(
+                    leading: Image.network(
+                      meal['strMealThumb'] ?? '',
+                      width: 65,
+                      height: 65,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(Icons.restaurant);
+                      },
+                    ),
+                    title: Text(meal['strMeal'] ?? ''),
+                    subtitle: const Text('Recently viewed'),
+                    onTap: () {
+                      onOpen(meal);
+                    },
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
 // Favorites page
 class FavoritesPage extends StatefulWidget {
   final List<dynamic> favoriteMeals;
   final Function(dynamic) onRemove;
+  final Function(dynamic) onOpen;
 
   const FavoritesPage({
     super.key,
     required this.favoriteMeals,
     required this.onRemove,
+    required this.onOpen,
   });
 
   @override
@@ -585,14 +672,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       },
                     ),
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return RecipeDetailsPage(meal: meal);
-                          },
-                        ),
-                      );
+                      widget.onOpen(meal);
                     },
                   ),
                 );
