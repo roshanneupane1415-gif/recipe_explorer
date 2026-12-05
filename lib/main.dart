@@ -53,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController searchController = TextEditingController();
 
   late Future<List<dynamic>> recipes;
+  late Future<dynamic> recipeOfDay;
 
   String currentSearch = 'Chicken';
 
@@ -64,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     recipes = ApiService().getRecipes();
+    recipeOfDay = ApiService().getRandomRecipe();
   }
 
   // Search recipes
@@ -264,6 +266,105 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.all(15),
                 ),
               ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Recipe of the Day
+            const Text(
+              'Recipe of the Day',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            FutureBuilder<dynamic>(
+              future: recipeOfDay,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError || !snapshot.hasData) {
+                  return const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Could not load the featured recipe.',
+                      ),
+                    ),
+                  );
+                }
+
+                final meal = snapshot.data;
+
+                return Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) {
+                            return RecipeDetailsPage(meal: meal);
+                          },
+                        ),
+                      );
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Image.network(
+                          meal['strMealThumb'] ?? '',
+                          width: double.infinity,
+                          height: 180,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const SizedBox(
+                              height: 180,
+                              child: Center(
+                                child: Icon(
+                                  Icons.restaurant,
+                                  size: 50,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                meal['strMeal'] ?? 'Featured Recipe',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Tap to view ingredients and instructions',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
 
             const SizedBox(height: 25),
