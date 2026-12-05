@@ -55,4 +55,21 @@ class ApiService {
       throw Exception('Failed to load recipe details');
     }
   }
+Future<Map<String, dynamic>> getRandomRecipe() async {
+  final url = Uri.parse('$baseUrl/random.php');
+
+  final response = await http.get(url);
+
+  if (response.statusCode == 200) {
+    final data = jsonDecode(response.body);
+
+    if (data['meals'] != null && data['meals'].isNotEmpty) {
+      return data['meals'][0];
+    }
+
+    throw Exception('Random recipe not found');
+  } else {
+    throw Exception('Failed to load random recipe');
+  }
+ }
 }

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'services/api_service.dart';
 
@@ -58,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final Map<String, dynamic> favoriteMeals = {};
 
+  bool isLoadingRandom = false;
+
   @override
   void initState() {
     super.initState();
@@ -81,6 +82,43 @@ class _HomeScreenState extends State<HomeScreen> {
       searchController.clear();
       recipes = ApiService().getRecipesByCategory(category);
     });
+  }
+
+  Future<void> openRandomRecipe() async {
+    setState(() {
+      isLoadingRandom = true;
+    });
+
+    try {
+      final meal = await ApiService().getRandomRecipe();
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingRandom = false;
+      });
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) {
+            return RecipeDetailsPage(meal: meal);
+          },
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingRandom = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load a random recipe. Try again.'),
+        ),
+      );
+    }
   }
 
   void toggleFavorite(dynamic meal) {
@@ -180,6 +218,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               onSubmitted: searchRecipes,
+            ),
+
+            const SizedBox(height: 15),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: isLoadingRandom ? null : openRandomRecipe,
+                icon: isLoadingRandom
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.casino),
+                label: Text(
+                  isLoadingRandom
+                      ? 'Finding a recipe...'
+                      : 'Surprise Me! Random Recipe',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.all(15),
+                ),
+              ),
             ),
 
             const SizedBox(height: 25),
