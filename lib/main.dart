@@ -9,16 +9,35 @@ void main() {
 class RecipeExplorerApp extends StatelessWidget {
   const RecipeExplorerApp({super.key});
 
+  static final ValueNotifier<ThemeMode> themeNotifier =
+      ValueNotifier(ThemeMode.light);
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Recipe Explorer',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
-        useMaterial3: true,
-      ),
-      home: const HomeScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeNotifier,
+      builder: (context, currentTheme, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Recipe Explorer',
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.orange,
+            ),
+            useMaterial3: true,
+          ),
+          darkTheme: ThemeData(
+            brightness: Brightness.dark,
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.orange,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+          themeMode: currentTheme,
+          home: const HomeScreen(),
+        );
+      },
     );
   }
 }
@@ -94,6 +113,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void toggleTheme() {
+    RecipeExplorerApp.themeNotifier.value =
+        RecipeExplorerApp.themeNotifier.value == ThemeMode.light
+            ? ThemeMode.dark
+            : ThemeMode.light;
+  }
+
   @override
   void dispose() {
     searchController.dispose();
@@ -107,6 +133,15 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Recipe Explorer'),
         backgroundColor: Colors.orange,
         actions: [
+          IconButton(
+            icon: Icon(
+              RecipeExplorerApp.themeNotifier.value == ThemeMode.dark
+                  ? Icons.light_mode
+                  : Icons.dark_mode,
+            ),
+            tooltip: 'Toggle Dark Mode',
+            onPressed: toggleTheme,
+          ),
           IconButton(
             icon: const Icon(Icons.favorite),
             tooltip: 'Favorites',
