@@ -24,7 +24,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
     super.initState();
     meals = List.from(widget.favoriteMeals);
   }
+  @override
+  void didUpdateWidget(covariant FavoritesPage oldWidget) {
+  super.didUpdateWidget(oldWidget);
 
+  meals = List.from(widget.favoriteMeals);
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(

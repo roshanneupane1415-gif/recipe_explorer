@@ -13,6 +13,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int selectedIndex = 0;
   final TextEditingController searchController =
       TextEditingController();
 
@@ -213,11 +214,7 @@ Future<void> loadFavorites() async {
             tooltip: 'Toggle Dark Mode',
             onPressed: toggleTheme,
           ),
-          IconButton(
-            icon: const Icon(Icons.favorite),
-            tooltip: 'Favorites',
-            onPressed: openFavorites,
-          ),
+          
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'About',
@@ -247,24 +244,7 @@ Future<void> loadFavorites() async {
 
             const SizedBox(height: 20),
 
-            TextField(
-              controller: searchController,
-              decoration: InputDecoration(
-                hintText: 'Search recipes...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.arrow_forward),
-                  onPressed: () =>
-                      searchRecipes(searchController.text),
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onSubmitted: searchRecipes,
-            ),
-
-            const SizedBox(height: 15),
+            
 
             SizedBox(
               width: double.infinity,
@@ -330,35 +310,15 @@ Future<void> loadFavorites() async {
 
             const SizedBox(height: 25),
 
-            const Text(
-              'Popular Categories',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            Wrap(
-              spacing: 10,
-              children: ['Chicken', 'Beef', 'Seafood', 'Dessert']
-                  .map(
-                    (category) => ActionChip(
-                      label: Text(category),
-                      onPressed: () => loadCategory(category),
-                    ),
-                  )
-                  .toList(),
-            ),
-
-            const SizedBox(height: 25),
-
-            const Text(
+                        const Text(
               'Explore by Cuisine',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
+
+            const SizedBox(height: 10),
 
             Wrap(
               spacing: 10,
@@ -376,6 +336,30 @@ Future<void> loadFavorites() async {
                   onPressed: () => loadArea(area),
                 ),
               ).toList(),
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Popular Categories',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            Wrap(
+              spacing: 10,
+              children: ['Chicken', 'Beef', 'Seafood', 'Dessert']
+                  .map(
+                    (category) => ActionChip(
+                      label: Text(category),
+                      onPressed: () => loadCategory(category),
+                    ),
+                  )
+                  .toList(),
             ),
 
             const SizedBox(height: 25),
