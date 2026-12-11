@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/favorites_storage.dart';
 import 'meal_detail_screen.dart';
 import 'favorites_screen.dart';
+import 'about_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,17 +21,31 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String currentSearch = 'Chicken';
 
-  final Map<String, dynamic> favoriteMeals = {};
+  Map<String, dynamic> favoriteMeals = {};
   final List<dynamic> recentlyViewed = [];
 
   bool isLoadingRandom = false;
 
   @override
-  void initState() {
-    super.initState();
-    recipes = ApiService().getRecipes();
-    recipeOfDay = ApiService().getRandomRecipe();
-  }
+void initState() {
+  super.initState();
+  recipes = ApiService().getRecipes();
+  recipeOfDay = ApiService().getRandomRecipe();
+  loadFavorites();
+}
+
+Future<void> loadFavorites() async {
+  final savedFavorites = await FavoritesStorage.getAll();
+
+  if (!mounted) return;
+
+  setState(() {
+    favoriteMeals = {
+      for (final meal in savedFavorites)
+        meal['idMeal'].toString(): meal,
+    };
+  });
+}
 
   void searchRecipes(String query) {
     final search = query.trim();
@@ -126,17 +142,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void toggleFavorite(dynamic meal) {
-    final id = meal['idMeal'].toString();
+   Future<void> toggleFavorite(dynamic meal) async {
+  final id = meal['idMeal'].toString();
+  final alreadyFavorite = favoriteMeals.containsKey(id);
 
-    setState(() {
-      if (favoriteMeals.containsKey(id)) {
-        favoriteMeals.remove(id);
-      } else {
-        favoriteMeals[id] = meal;
-      }
-    });
+  setState(() {
+    if (alreadyFavorite) {
+      favoriteMeals.remove(id);
+    } else {
+      favoriteMeals[id] = meal;
+    }
+  });
+
+  if (alreadyFavorite) {
+    await FavoritesStorage.remove(id);
+  } else {
+    await FavoritesStorage.add(meal);
   }
+}
 
   void openFavorites() {
     Navigator.push(
@@ -144,11 +167,15 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => FavoritesPage(
           favoriteMeals: favoriteMeals.values.toList(),
-          onRemove: (meal) {
-            setState(() {
-              favoriteMeals.remove(meal['idMeal'].toString());
-            });
-          },
+          onRemove: (meal) async {
+  final id = meal['idMeal'].toString();
+
+  setState(() {
+    favoriteMeals.remove(id);
+  });
+
+  await FavoritesStorage.remove(id);
+},
           onOpen: openRecipe,
         ),
       ),
@@ -190,6 +217,18 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.favorite),
             tooltip: 'Favorites',
             onPressed: openFavorites,
+          ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'About',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AboutScreen(),
+                ),
+              );
+            },
           ),
         ],
       ),

@@ -1,20 +1,54 @@
+
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 class FavoritesStorage {
-  static final Map<String, dynamic> _favorites = {};
+  static const String _key = 'favorite_meals';
 
-  static void add(dynamic meal) {
+  static Future<void> add(dynamic meal) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final favorites = await getAll();
     final id = meal['idMeal'].toString();
-    _favorites[id] = meal;
+
+    favorites.removeWhere(
+      (item) => item['idMeal'].toString() == id,
+    );
+
+    favorites.add(Map<String, dynamic>.from(meal));
+
+    await prefs.setString(_key, jsonEncode(favorites));
   }
 
-  static void remove(String id) {
-    _favorites.remove(id);
+  static Future<void> remove(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final favorites = await getAll();
+
+    favorites.removeWhere(
+      (meal) => meal['idMeal'].toString() == id,
+    );
+
+    await prefs.setString(_key, jsonEncode(favorites));
   }
 
-  static bool isFavorite(String id) {
-    return _favorites.containsKey(id);
+  static Future<bool> isFavorite(String id) async {
+    final favorites = await getAll();
+
+    return favorites.any(
+      (meal) => meal['idMeal'].toString() == id,
+    );
   }
 
-  static List<dynamic> getAll() {
-    return _favorites.values.toList();
+  static Future<List<dynamic>> getAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedData = prefs.getString(_key);
+
+    if (savedData == null) {
+      return [];
+    }
+
+    final decoded = jsonDecode(savedData);
+
+    return List<dynamic>.from(decoded);
   }
 }
